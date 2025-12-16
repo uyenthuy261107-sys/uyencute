@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <title>Đăng nhập</title>
+
+  <!-- Google Sign-In -->
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+</head>
+<body>
+
+  <h1>Đăng nhập hệ thống</h1>
+
+  <div id="g_button"></div>
+  <div id="error" style="color:red; margin-top:10px;"></div>
+
+ <script type="module">
+  // 🔥 IMPORT FIREBASE
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.0/firebase-app.js";
+  import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/10.7.0/firebase-database.js";
+
+  // 🔑 GOOGLE CLIENT ID
+  const CLIENT_ID = "257180781516-2h7jcsc58hbp7k5qn15r169msetfsbbh.apps.googleusercontent.com";
+
+  // 🔥 FIREBASE CONFIG
+  const firebaseConfig = {
+  apiKey: "AIzaSyClFSS46qiXk7JpHS6kDnf9BAsltxmrHBg",
+  authDomain: "meeting-manager-ffcc9.firebaseapp.com",
+  databaseURL: "https://meeting-manager-ffcc9-default-rtdb.firebaseio.com",
+  projectId: "meeting-manager-ffcc9",
+  storageBucket: "meeting-manager-ffcc9.firebasestorage.app",
+  messagingSenderId: "607517640864",
+  appId: "1:607517640864:web:c25d568fb1be824c5721c5",
+
+  };
+
+  // 🚀 INIT FIREBASE
+  const app = initializeApp(firebaseConfig);
+  const db = getDatabase(app);
+
+  let ALLOWED_EMAILS = [];
+
+  // 📥 LOAD EMAIL TỪ FIREBASE
+  const emailsRef = ref(db, "allowed_emails");
+  onValue(emailsRef, (snapshot) => {
+    const data = snapshot.val();
+    ALLOWED_EMAILS = data ? Object.values(data) : [];
+    console.log("Email được phép:", ALLOWED_EMAILS);
+  });
+
+  // 🔓 GIẢI MÃ JWT
+  function parseJwt(token) {
+    const base64Url = token.split('.')[1];
+    const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
+    const jsonPayload = decodeURIComponent(
+      atob(base64)
+        .split('')
+        .map(c => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2))
+        .join('')
+    );
+    return JSON.parse(jsonPayload);
+  }
+
+  // 👉 GOOGLE LOGIN CALLBACK
+  window.handleCredentialResponse = function (response) {
+    const user = parseJwt(response.credential);
+
+    if (!ALLOWED_EMAILS.includes(user.email)) {
+      document.getElementById("error").innerText =
+        "❌ Email này không có quyền truy cập hệ thống";
+      return;
+    }
+
+    sessionStorage.setItem("email", user.email);
+    sessionStorage.setItem("name", user.name);
+    sessionStorage.setItem("picture", user.picture);
+
+    window.location.href = "home.html";
+  };
+
+  // 🚀 INIT GOOGLE LOGIN
+  window.onload = function () {
+    google.accounts.id.initialize({
+      client_id: CLIENT_ID,
+      callback: window.handleCredentialResponse
+    });
+
+    google.accounts.id.renderButton(
+      document.getElementById("g_button"),
+      { theme: "outline", size: "large" }
+    );
+  };
+</script>
+
+
+</body>
+</html>

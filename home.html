@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <div class="container">
+  <style>
+body {
+  font-family: Arial, sans-serif;
+  background: #f4f6f8;
+  margin: 0;
+  padding: 20px;
+}
+
+h1, h2 {
+  text-align: center;
+}
+
+.container {
+  max-width: 1000px;
+  margin: auto;
+  background: #fff;
+  padding: 20px;
+  border-radius: 8px;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+}
+
+input, textarea, select {
+  width: 100%;
+  padding: 8px;
+  margin-top: 5px;
+  margin-bottom: 15px;
+}
+
+button {
+  padding: 8px 15px;
+  border: none;
+  border-radius: 5px;
+  cursor: pointer;
+  background: #1976d2;
+  color: white;
+}
+
+button:hover {
+  opacity: 0.9;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+table th {
+  background: #1976d2;
+  color: white;
+}
+
+table th, table td {
+  padding: 8px;
+  border: 1px solid #ddd;
+  text-align: left;
+}
+
+.action-bar {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+</style>
+
+</div>
+
+  <meta charset="UTF-8">
+  <title>Home</title>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+</head>
+<body>
+
+  <h1>Trang Home</h1>
+
+<p id="userInfo"></p>
+
+<button onclick="logout()">Đăng xuất</button>
+<button id="adminBtn" onclick="goAdmin()" style="display:none;">Admin</button>
+<button onclick="goCalendar()">📅 Xem lịch họp</button>
+<button onclick="createMeeting()">Tạo cuộc họp</button>
+<button onclick="downloadMeetingICS()">📅 Tải lịch họp</button>
+
+<hr>
+
+<h2>📅 Tạo cuộc họp</h2>
+
+<div id="errorMessage" style="color:red; font-weight:bold;"></div>
+
+<label>Tên cuộc họp</label><br>
+<input id="meetingTitle"><br><br>
+
+<label>Thời gian bắt đầu</label><br>
+<input type="datetime-local" id="startTime"><br><br>
+
+<label>Thời gian kết thúc</label><br>
+<input type="datetime-local" id="endTime"><br><br>
+
+<label>Phòng họp</label><br>
+<select id="room">
+  <option value="Phòng A">Phòng A</option>
+  <option value="Phòng B">Phòng B</option>
+  <option value="Phòng C">Phòng C</option>
+  <option value="Phòng D">Phòng D</option>
+  <option value="Phòng A1">Phòng A1</option>
+  <option value="Phòng A2">Phòng A2</option>
+  <option value="Phòng A3">Phòng A3</option>
+  <option value="Phòng A4">Phòng A4</option>
+  <option value="Phòng A5">Phòng A5</option>
+  <option value="Phòng A6">Phòng A6</option>
+  <option value="Phòng A7">Phòng A7</option>
+  <option value="Phòng A8">Phòng A8</option>
+  <option value="Phòng A9">Phòng A9</option>
+  <option value="Phòng B1">Phòng B1</option>
+
+</select><br><br>
+
+<label>Chủ tọa (email)</label><br>
+<input id="chairperson"><br><br>
+
+<label>Thư ký (email)</label><br>
+<input id="secretary"><br><br>
+
+<label>Thành viên (email)</label><br>
+<textarea id="members"></textarea><br><br>
+<label>Thành viên (email)</label><br>
+<textarea id="members"></textarea><br><br>
+<label>Thành viên (email)</label><br>
+<textarea id="members"></textarea><br><br>
+<label>Thành viên (email)</label><br>
+<textarea id="members"></textarea><br><br>
+<label>Thành viên (email)</label><br>
+<textarea id="members"></textarea><br><br>
+
+<label>Tài liệu trước họp (link)</label><br>
+<input id="documents"><br><br>
+
+<button onclick="createMeeting()">Tạo cuộc họp</button>
+<hr>
+
+<h2>📋 Danh sách cuộc họp</h2>
+
+<table border="1" cellpadding="8" cellspacing="0" width="100%">
+  <thead>
+    <tr>
+      <th>Tên cuộc họp</th>
+      <th>Thời gian</th>
+      <th>Phòng</th>
+      <th>Chủ tọa</th>
+      <th>Thư ký</th>
+      <th>Thành viên</th>
+      <th>Tài liệu</th>
+    </tr>
+  </thead>
+  <tbody id="meetingList">
+    <!-- Firebase sẽ render dữ liệu ở đây -->
+  </tbody>
+</table>
+<script>
+  function goCalendar() {
+  window.location.href = "calendar.html";
+}
+  // 🔥 FIREBASE
+  const firebaseConfig = {
+    apiKey: "AIzaSyClFSS46qiXk7JpHS6kDnf9BAsltxmrHBg",
+    authDomain: "meeting-manager-ffcc9.firebaseapp.com",
+    databaseURL: "https://meeting-manager-ffcc9-default-rtdb.firebaseio.com",
+    projectId: "meeting-manager-ffcc9",
+    storageBucket: "meeting-manager-ffcc9.firebasestorage.app",
+    messagingSenderId: "607517640864",
+    appId: "1:607517640864:web:c25d568fb1be824c5721c5",
+  };
+
+  firebase.initializeApp(firebaseConfig);
+  const database = firebase.database();
+  const meetingsRef = database.ref("meetings");
+
+  // 🔐 SESSION
+  const email = sessionStorage.getItem("email");
+  const name = sessionStorage.getItem("name");
+
+  if (!email) {
+    window.location.href = "index.html";
+  } else {
+    document.getElementById("userInfo").innerText =
+      "Xin chào " + name + " (" + email + ")";
+  }
+
+  function logout() {
+    sessionStorage.clear();
+    window.location.href = "index.html";
+  }
+
+  // 👑 ADMIN
+  const ADMIN_EMAIL = "uyenthuy261107@gmail.com";
+  if (email === ADMIN_EMAIL) {
+    document.getElementById("adminBtn").style.display = "inline-block";
+  }
+
+  function goAdmin() {
+    window.location.href = "admin.html";
+  }
+
+  // 📥 LOAD & RENDER MEETINGS
+  let allMeetings = {};
+
+  meetingsRef.on("value", snapshot => {
+    allMeetings = snapshot.val() || {};
+    renderMeetings();
+  });
+
+  // ➕ TẠO CUỘC HỌP
+  function createMeeting() {
+    const title = meetingTitle.value;
+    const start = startTime.value;
+    const end = endTime.value;
+    const room = document.getElementById("room").value;
+    const chair = chairperson.value;
+    const secretaryVal = secretary.value;
+    const members = document.getElementById("members").value
+      .split(",").map(e => e.trim()).filter(e => e);
+    const docs = documents.value;
+
+    if (!title || !start || !end || !chair || !secretaryVal) {
+      showError("❌ Vui lòng nhập đầy đủ thông tin");
+      return;
+    }
+
+    const newStart = new Date(start).getTime();
+    const newEnd = new Date(end).getTime();
+    const newPeople = [chair, secretaryVal, ...members];
+
+    for (const id in allMeetings) {
+      const m = allMeetings[id];
+      const oldStart = new Date(m.start).getTime();
+      const oldEnd = new Date(m.end).getTime();
+
+      if (newStart < oldEnd && newEnd > oldStart) {
+        if (m.room === room) {
+          showError("❌ Phòng họp đã được sử dụng");
+          return;
+        }
+
+        const conflict = newPeople.filter(p =>
+          [m.chairperson, m.secretary, ...(m.members || [])].includes(p)
+        );
+
+        if (conflict.length > 0) {
+          showError("❌ Trùng lịch: " + conflict.join(", "));
+          return;
+        }
+      }
+    }
+
+    meetingsRef.push({
+      title,
+      start,
+      end,
+      room,
+      chairperson: chair,
+      secretary: secretaryVal,
+      members,
+      documents: docs,
+      createdBy: email,
+      createdAt: new Date().toISOString()
+    });
+
+    alert("✅ Đã lưu cuộc họp");
+    document.getElementById("errorMessage").innerHTML = "";
+  }
+
+  function showError(msg) {
+    document.getElementById("errorMessage").innerHTML = msg;
+  }
+
+  function renderMeetings() {
+    const tbody = document.getElementById("meetingList");
+    tbody.innerHTML = "";
+
+    if (Object.keys(allMeetings).length === 0) {
+      tbody.innerHTML = `
+        <tr><td colspan="7" style="text-align:center;">Chưa có cuộc họp</td></tr>
+      `;
+      return;
+    }
+
+    for (const id in allMeetings) {
+      const m = allMeetings[id];
+      tbody.innerHTML += `
+        <tr>
+          <td>${m.title}</td>
+          <td>${new Date(m.start).toLocaleString()} → ${new Date(m.end).toLocaleString()}</td>
+          <td>${m.room}</td>
+          <td>${m.chairperson}</td>
+          <td>${m.secretary}</td>
+          <td>${(m.members || []).join(", ")}</td>
+          <td>${m.documents ? `<a href="${m.documents}" target="_blank">Xem</a>` : ""}</td>
+        </tr>
+      `;
+    }
+  }
+  function downloadMeetingICS() {
+  const title = document.getElementById("meetingTitle").value;
+  const start = document.getElementById("startTime").value;
+  const end = document.getElementById("endTime").value;
+  const room = document.getElementById("room").value;
+  const chair = document.getElementById("chairperson").value;
+  const secretary = document.getElementById("secretary").value;
+  const members = document.getElementById("members").value;
+
+  if (!title || !start || !end) {
+    alert("❌ Vui lòng nhập ít nhất tên + thời gian");
+    return;
+  }
+
+  function toICS(date) {
+    return date.replace(/[-:]/g, "").split(".")[0];
+  }
+
+  const icsContent = `
+BEGIN:VCALENDAR
+VERSION:2.0
+CALSCALE:GREGORIAN
+METHOD:REQUEST
+BEGIN:VEVENT
+SUMMARY:${title}
+DTSTART:${toICS(start)}
+DTEND:${toICS(end)}
+LOCATION:${room}
+DESCRIPTION:Chủ tọa: ${chair}\\nThư ký: ${secretary}\\nThành viên: ${members}
+END:VEVENT
+END:VCALENDAR
+`;
+
+  const blob = new Blob([icsContent], { type: "text/calendar;charset=utf-8" });
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(blob);
+  link.download = `${title}.ics`;
+  link.click();
+}
+function goCalendar() {
+  window.location.href = "calendar.html";
+}
+</script>
+</body>
+</html>

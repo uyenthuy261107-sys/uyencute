@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <div class="container">
+  <style>
+body {
+  font-family: Arial, sans-serif;
+  background: #f4f6f8;
+  margin: 0;
+  padding: 20px;
+}
+
+h1, h2 {
+  text-align: center;
+}
+
+.container {
+  max-width: 1000px;
+  margin: auto;
+  background: #fff;
+  padding: 20px;
+  border-radius: 8px;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+}
+
+input, textarea, select {
+  width: 100%;
+  padding: 8px;
+  margin-top: 5px;
+  margin-bottom: 15px;
+}
+
+button {
+  padding: 8px 15px;
+  border: none;
+  border-radius: 5px;
+  cursor: pointer;
+  background: #1976d2;
+  color: white;
+}
+
+button:hover {
+  opacity: 0.9;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+table th {
+  background: #1976d2;
+  color: white;
+}
+
+table th, table td {
+  padding: 8px;
+  border: 1px solid #ddd;
+  text-align: left;
+}
+
+.action-bar {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+</style>
+
+</div>
+
+  <meta charset="UTF-8">
+  <title>Lịch họp</title>
+
+  <!-- FullCalendar -->
+  <link
+    href="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.11/index.global.min.css"
+    rel="stylesheet"
+  />
+  <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.11/index.global.min.js"></script>
+
+  <!-- Firebase (compat cho dễ dùng) -->
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      padding: 20px;
+    }
+    #calendar {
+      max-width: 1000px;
+      margin: 20px auto;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>📅 Lịch họp</h1>
+
+  <button onclick="goHome()">⬅ Quay lại Home</button>
+
+  <div id="calendar"></div>
+
+<script>
+/* ======================
+   1️⃣ KIỂM TRA ĐĂNG NHẬP
+====================== */
+const email = sessionStorage.getItem("email");
+if (!email) {
+  window.location.href = "index.html";
+}
+
+/* ======================
+   2️⃣ FIREBASE CONFIG
+====================== */
+const firebaseConfig = {
+  apiKey: "AIzaSyClFSS46qiXk7JpHS6kDnf9BAsltxmrHBg",
+  authDomain: "meeting-manager-ffcc9.firebaseapp.com",
+  databaseURL: "https://meeting-manager-ffcc9-default-rtdb.firebaseio.com",
+  projectId: "meeting-manager-ffcc9",
+  storageBucket: "meeting-manager-ffcc9.appspot.com",
+  messagingSenderId: "607517640864",
+  appId: "1:607517640864:web:c25d568fb1be824c5721c5"
+};
+
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+const meetingsRef = db.ref("meetings");
+
+/* ======================
+   3️⃣ KHỞI TẠO CALENDAR
+====================== */
+const calendarEl = document.getElementById("calendar");
+
+const calendar = new FullCalendar.Calendar(calendarEl, {
+  initialView: "dayGridMonth",
+  height: "auto",
+  headerToolbar: {
+    left: "prev,next today",
+    center: "title",
+    right: "dayGridMonth,timeGridWeek,timeGridDay"
+  },
+  events: [],
+  let currentMeeting = null;
+
+eventClick: function(info) {
+  currentMeeting = info.event.extendedProps.meeting;
+  openModal(currentMeeting);
+}
+});
+
+calendar.render();
+
+/* ======================
+   4️⃣ LOAD DATA TỪ FIREBASE
+====================== */
+meetingsRef.on("value", snapshot => {
+  const data = snapshot.val();
+  calendar.removeAllEvents();
+
+  if (!data) return;
+
+  Object.values(data).forEach(m => {
+    calendar.addEvent({
+      title: m.title + " (" + m.room + ")",
+      start: m.start,
+      end: m.end,
+      extendedProps: {
+        meeting: m
+      }
+    });
+  });
+});
+
+/* ======================
+   5️⃣ TẠO FILE .ICS
+====================== */
+function downloadICS(m) 
+function openGoogleCalendar(m) {
+  const start = formatICS(m.start);
+  const end = formatICS(m.end);
+
+  const url =
+    "https://www.google.com/calendar/render?action=TEMPLATE" +
+    "&text=" + encodeURIComponent(m.title) +
+    "&dates=" + start + "/" + end +
+    "&details=" + encodeURIComponent(
+      "Chủ tọa: " + m.chairperson +
+      "\nThư ký: " + m.secretary +
+      "\nThành viên: " + (m.members || []).join(", ")
+    ) +
+    "&location=" + encodeURIComponent(m.room);
+
+  window.open(url, "_blank");
+}
+function openGoogleCalendar(m) {
+  const start = formatICS(m.start);
+  const end = formatICS(m.end);
+
+  const url =
+    "https://www.google.com/calendar/render?action=TEMPLATE" +
+    "&text=" + encodeURIComponent(m.title) +
+    "&dates=" + start + "/" + end +
+    "&details=" + encodeURIComponent(
+      "Chủ tọa: " + m.chairperson +
+      "\nThư ký: " + m.secretary +
+      "\nThành viên: " + (m.members || []).join(", ")
+    ) +
+    "&location=" + encodeURIComponent(m.room);
+
+  window.open(url, "_blank");
+}
+{
+  const content =
+`BEGIN:VCALENDAR
+VERSION:2.0
+BEGIN:VEVENT
+SUMMARY:${m.title}
+DTSTART:${formatICS(m.start)}
+DTEND:${formatICS(m.end)}
+DESCRIPTION:Chủ tọa: ${m.chairperson}
+Thư ký: ${m.secretary}
+Thành viên: ${(m.members || []).join(", ")}
+LOCATION:${m.room}
+END:VEVENT
+END:VCALENDAR`;
+
+  const blob = new Blob([content], { type: "text/calendar;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = m.title + ".ics";
+  a.click();
+
+  URL.revokeObjectURL(url);
+}
+
+function formatICS(dateStr) {
+  return new Date(dateStr)
+    .toISOString()
+    .replace(/[-:]/g, "")
+    .split(".")[0] + "Z";
+}
+
+/* ======================
+   6️⃣ QUAY LẠI HOME
+====================== */
+function goHome() {
+  window.location.href = "home.html";
+}
+function openModal(m) {
+  document.getElementById("mTitle").innerText = m.title;
+  document.getElementById("mTime").innerText =
+    "🕒 " + new Date(m.start).toLocaleString() +
+    " → " + new Date(m.end).toLocaleString();
+
+  document.getElementById("mRoom").innerText = "🏢 Phòng: " + m.room;
+
+  document.getElementById("mPeople").innerText =
+    "👤 Chủ tọa: " + m.chairperson +
+    "\n📋 Thư ký: " + m.secretary +
+    "\n👥 Thành viên: " + (m.members || []).join(", ");
+
+  document.getElementById("modal").style.display = "block";
+}
+
+function closeModal() {
+  document.getElementById("modal").style.display = "none";
+}
+</script>
+<!-- POPUP CHI TIẾT -->
+<div id="modal" style="
+  display:none;
+  position:fixed;
+  top:0; left:0;
+  width:100%; height:100%;
+  background:rgba(0,0,0,0.5);
+">
+  <div style="
+    background:#fff;
+    width:400px;
+    margin:10% auto;
+    padding:20px;
+    border-radius:8px;
+  ">
+    <h3 id="mTitle"></h3>
+    <p id="mTime"></p>
+    <p id="mRoom"></p>
+    <p id="mPeople"></p>
+
+    <button onclick="downloadICS(currentMeeting)">📥 Tải .ics</button>
+    <button onclick="openGoogleCalendar(currentMeeting)">📅 Google Calendar</button>
+    <br><br>
+    <button onclick="closeModal()">❌ Đóng</button>
+  </div>
+</div>
+</body>
+</html>
